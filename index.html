@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:title" content="PRISM DROP">
+<meta property="og:description" content="光るブロックの落ちものパズル。スマホでもPCでも遊べます。">
+<title>PRISM DROP</title>
+<style>
+html,body{margin:0;height:100%;background:#0b0a24;overflow:hidden;overscroll-behavior:none;font-family:system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;height:100dvh;outline:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;color:#eef3ff;background:radial-gradient(circle at 50% 40%,#33237a,#0b0a24 70%)}
+#load b{font-size:44px;letter-spacing:.12em}
+#bar{width:min(64vw,360px);height:10px;border-radius:5px;background:#ffffff26;overflow:hidden}
+#fill{width:0;height:100%;background:#5aebff}
+#msg{font-size:16px;color:#b9c6ee;padding:0 24px;text-align:center}
+#lock{display:none;gap:12px;flex-wrap:wrap;justify-content:center}
+#lock input,#lock button{font:inherit;font-size:20px;padding:14px 18px;border-radius:14px;border:2px solid #5aebff}
+#lock input{width:220px;background:#0b0a24;color:#fff}#lock button{background:#2b7f8b;color:#fff}
+</style>
+<meta name="robots" content="noindex,nofollow">
+</head>
+<body>
+<canvas id="c" tabindex="-1"></canvas>
+<div id="load"><b>PRISM DROP</b><form id="lock"><input id="pw" type="password" placeholder="パスワード" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="パスワード"><button>ひらく</button></form><div id="bar"><div id="fill"></div></div><div id="msg">読み込み中…（最初だけ少しかかります）</div></div>
+<script>
+// Web版では Unity 側の音割れ防止が使えないので、ブラウザの機能で最終出力にリミッターを入れる
+(() => {
+  const connect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (dst, ...rest) {
+    if (dst instanceof AudioDestinationNode && !this.isBus) {
+      const ctx = dst.context;
+      if (!ctx.prismBus) {
+        const lim = ctx.createDynamicsCompressor(), out = ctx.createGain();
+        lim.threshold.value = -6; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12;
+        out.gain.value = 0.62; out.isBus = true;
+        connect.call(lim, out); connect.call(out, dst);
+        ctx.prismBus = lim; window.prismOut = out;
+      }
+      return connect.call(this, ctx.prismBus, ...rest);
+    }
+    return connect.call(this, dst, ...rest);
+  };
+})();
+const canvas = document.getElementById('c'), msg = document.getElementById('msg');
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => { if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault(); });
+const INFO = {"salt": "f4107221614434e61ef6405fb99b5803", "iter": 600000, "check": "308d64b2bb05d839bdf864375633c836a7e83f3da8de9032e582f828484f40c9", "files": {"loader": "cdb9d0d82f18129ad3d1.bin", "dataUrl": "79540321bf02a2913b76.bin", "frameworkUrl": "e214e23cd60f712336af.bin", "codeUrl": "9e19936a8aa3db19a318.bin"}, "size": 20347504}, $ = i => document.getElementById(i);
+const bytes = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16));
+const open1 = (key, b) => crypto.subtle.decrypt({ name: 'AES-CBC', iv: b.subarray(0, 16) }, key, b.subarray(16));
+const store = { get: () => { try { return localStorage.getItem('prism-key') } catch { return null } }, set: v => { try { v ? localStorage.setItem('prism-key', v) : localStorage.removeItem('prism-key') } catch {} } };
+async function check(raw) {
+  try {
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-CBC', false, ['decrypt']);
+    return new TextDecoder().decode(await open1(key, bytes(INFO.check))) === 'PRISM-OK' ? key : null;
+  } catch { return null; }
+}
+async function derive(pw) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.replace(/[\s-]/g, '').toLowerCase()), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(INFO.salt), iterations: INFO.iter }, base, 256));
+}
+async function run(key) {
+  $('lock').style.display = 'none'; $('bar').style.display = ''; msg.textContent = '読み込み中…（最初だけ少しかかります）';
+  let got = 0; const url = {};
+  await Promise.all(Object.entries(INFO.files).map(async ([k, f]) => {
+    const r = await fetch('d/' + f); if (!r.ok) throw new Error(f + ' ' + r.status);
+    const parts = [], rd = r.body.getReader();
+    for (let c; !(c = await rd.read()).done;) { parts.push(c.value); got += c.value.length; $('fill').style.width = Math.min(80, got / INFO.size * 80) + '%'; }
+    const all = new Uint8Array(await new Blob(parts).arrayBuffer());
+    url[k] = URL.createObjectURL(new Blob([await open1(key, all)], { type: k === 'loader' ? 'text/javascript' : 'application/octet-stream' }));
+  }));
+  await new Promise((ok, ng) => { const s = document.createElement('script'); s.src = url.loader; s.onload = ok; s.onerror = ng; document.body.appendChild(s); });
+  window.unity = await createUnityInstance(canvas, {
+    dataUrl: url.dataUrl, frameworkUrl: url.frameworkUrl, codeUrl: url.codeUrl, cacheControl: () => 'no-store',
+    streamingAssetsUrl: 'StreamingAssets', companyName: "Hitomori", productName: "PRISM DROP", productVersion: "0.1.0",
+  devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+  }, p => $('fill').style.width = 80 + p * 20 + '%');
+  $('load').remove(); canvas.focus();
+}
+const start = key => run(key).catch(e => { console.error(e); msg.textContent = '読み込みに失敗しました。電波を確認して、ページを開き直してください。'; });
+$('lock').onsubmit = async e => {
+  e.preventDefault(); msg.textContent = '確認中…';
+  const raw = await derive($('pw').value), key = await check(raw);
+  if (!key) { msg.textContent = 'パスワードが違います'; $('pw').select(); return; }
+  store.set(Array.from(raw, x => x.toString(16).padStart(2, '0')).join('')); $('pw').blur(); start(key);
+};
+(async () => {
+  const saved = store.get(), key = saved && await check(bytes(saved)); // 一度入れた端末では省略
+  if (key) return start(key);
+  $('bar').style.display = 'none'; $('lock').style.display = 'flex'; msg.textContent = 'パスワードを入れてください';
+})();
+
+</script>
+</body>
+</html>
