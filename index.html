@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;background:#0b0a24;overflow:hidden;overscroll-beh
 const canvas = document.getElementById('c'), msg = document.getElementById('msg');
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault(); });
-const INFO = {"salt": "bb32a5fe4c312b9d18f55c8216e62267", "iter": 600000, "check": "a6f691319ee3a30f89dc90a99979412b9d106aba06938897bb5406d02318169c", "files": {"loader": "79eccb61382c99aa4eaa.bin", "dataUrl": "f2555e18006446d01d4d.bin", "frameworkUrl": "3a130dfd813491af1b3e.bin", "codeUrl": "f6dd915112e6f79bd80b.bin"}, "size": 33024272}, $ = i => document.getElementById(i);
+const INFO = {"salt": "bca53ac8d83b489cb37eb9b31e94a10a", "iter": 600000, "check": "7ef5d001cd7d8f0a6d79df4efe78e2c8caf9850f8d718908f41642491380089d", "files": {"loader": "3f1926e0ce48dcb01dc0.bin", "dataUrl": "710710885fee22cc7afd.bin", "frameworkUrl": "a4d3e42492c943c89eab.bin", "codeUrl": "73a532547e1d4f8db334.bin"}, "size": 22658416}, $ = i => document.getElementById(i);
 const bytes = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16));
 const open1 = (key, b) => crypto.subtle.decrypt({ name: 'AES-CBC', iv: b.subarray(0, 16) }, key, b.subarray(16));
 const store = { get: () => { try { return localStorage.getItem('prism-key') } catch { return null } }, set: v => { try { v ? localStorage.setItem('prism-key', v) : localStorage.removeItem('prism-key') } catch {} } };
