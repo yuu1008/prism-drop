@@ -67,7 +67,7 @@ for (const n of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) addEvent
 const liftAll = () => lift([...fingers.values()]);
 addEventListener('blur', liftAll); addEventListener('pagehide', liftAll);
 document.addEventListener('visibilitychange', () => { if (document.hidden) liftAll(); });
-const INFO = {"salt": "72a9792fe9ec799f72bedcc37602e68b", "iter": 600000, "check": "0f9a3881f7c329d41bc10d4f71735c40c4f3a52b6484cdee0d25cefd1a36fb24", "files": {"loader": "15fb655393ec3cd86879.bin", "dataUrl": "4f78a8f0fca012a091b1.bin", "frameworkUrl": "49529b9b1ab8b204259d.bin", "codeUrl": "8c68876d697e77d98b2d.bin"}, "size": 22628976}, $ = i => document.getElementById(i);
+const INFO = {"salt": "e2ee05f20e13eb94aa53c6747f3a39fe", "iter": 600000, "check": "b6b4b4f885e908babbfec34008e2103997e38d28523694bf24808e8c24787a87", "files": {"loader": "076d0f364ce722c36198.bin", "dataUrl": "8d1f61046271ebd49ec9.bin", "frameworkUrl": "94d6cf02ca9181e581ba.bin", "codeUrl": "e5e853f78372426868f1.bin"}, "size": 22636912}, $ = i => document.getElementById(i);
 const bytes = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16));
 const open1 = (key, b) => crypto.subtle.decrypt({ name: 'AES-CBC', iv: b.subarray(0, 16) }, key, b.subarray(16));
 const store = { get: () => { try { return localStorage.getItem('prism-key') } catch { return null } }, set: v => { try { v ? localStorage.setItem('prism-key', v) : localStorage.removeItem('prism-key') } catch {} } };
